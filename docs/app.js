@@ -177,7 +177,7 @@ async function restore(f) {
     }
     await save(m); n++;
   }
-  if (d.settings && !await kv.get('settings')) { const { ff, ...rest } = d.settings; Object.assign(S, rest, FONTS.some(x => x[0] === ff) ? { ff } : {}); await kv.set('settings', { ...S }); }
+  if (d.settings && !await kv.get('settings')) { const { ff, voice, ...rest } = d.settings; Object.assign(S, rest, FONTS.some(x => x[0] === ff) ? { ff } : {}); await kv.set('settings', { ...S }); }
   shelf(); toast('已還原 ' + n + ' 本書' + (skip ? '，' + skip + ' 本已是最新' : ''), 4000);
 }
 $('bak').onclick = () => backup().catch(() => toast('備份沒有完成，請再試一次'));
@@ -590,6 +590,7 @@ $('bset').onclick = () => {
     row('粗細', seg([[0, '標準'], [.3, '稍粗'], [.6, '加粗']], () => S.wt, v => set('wt', v))),
     row('行距', slide('lh', 1.2, 2.8, .1, '行距')), row('段距', slide('pg', 0, 2, .1, '段落間距')), row('邊距', slide('mx', 8, 60, 2, '左右邊距')),
     row('縮排', seg([[true, '首行空兩格'], [false, '不縮排']], () => S.ti, v => set('ti', v))), row('翻頁', seg([['page', '左右翻頁'], ['scroll', '上下捲動']], () => S.mode, v => set('mode', v))),
+    ...('speechSynthesis' in window ? [row('朗讀', el('button', { className: 'pickf', onclick: voiceSheet }, el('span', {}, voiceNow()?.name || '語音'), el('span', {}, '更換')))] : []),
     el('button', { className: 'act p', onclick: () => { Object.assign(S, BASE, { tc: {} }); set('ti', true); $('bset').onclick(); } }, '文字恢復預設'));
   $('sheet').classList.add('low');
   $('mask').style.background = 'transparent'; const x = new MutationObserver(() => { $('mask').style.background = ''; x.disconnect(); }); x.observe($('mask'), { attributeFilter: ['hidden'] });
@@ -621,6 +622,33 @@ function prefetchFont() {
 /* ---------- 朗讀 ---------- */
 const V = { on: false, b: 0, tok: 0, paused: false };
 function hush() { V.on = false; V.tok++; window.speechSynthesis?.cancel(); $('say').hidden = true; flow.querySelector('.on')?.classList.remove('on'); }
+// 語音清單由系統提供，每台裝置不同；同名同語言的重複項只留一個
+const REGION = [[/TW|Hant(?!.*HK)/i, '台灣國語'], [/HK|yue/i, '粵語'], [/./, '普通話']];
+const region = v => REGION.find(([re]) => re.test(v.lang))[1];
+function voices() {
+  const seen = new Set(), zh = (window.speechSynthesis?.getVoices() || []).filter(v => /^(zh|yue|cmn)/i.test(v.lang)).filter(v => { const k = v.name + '|' + v.lang; return !seen.has(k) && seen.add(k); });
+  return [REGION[0], REGION[2], REGION[1]].flatMap(x => zh.filter(v => region(v) === x[1]));
+}
+const voiceNow = () => { const a = voices(); return a.find(v => v.voiceURI === S.voice) || a[0]; };
+function voiceSheet() {
+  const box = el('div'), rate = el('output', {}, S.rate + '×');
+  const sample = () => { // 朗讀中就直接換聲音繼續念，沒在念才放試聽句
+    V.tok++; speechSynthesis.cancel(); if (V.on && !V.paused) return speak();
+    const v = voiceNow(), u = V.u = new SpeechSynthesisUtterance('夜色漸深，雨聲敲著窗。他推開門，輕聲問道：「有人在嗎？」'); u.rate = S.rate; u.lang = v?.lang || 'zh-TW'; if (v) u.voice = v; speechSynthesis.speak(u);
+  };
+  const keepS = () => kv.set('settings', { ...S });
+  const draw = () => {
+    const a = voices(), cur = voiceNow(); let g = '';
+    box.replaceChildren(...(a.length ? a.flatMap(v => { const t = region(v), b = el('button', { className: 'li', 'aria-pressed': v === cur, onclick: () => { S.voice = v.voiceURI; keepS(); draw(); sample(); } }, v.name + (/premium/i.test(v.voiceURI) ? '（高音質）' : /enhanced/i.test(v.voiceURI) ? '（加強版）' : '')); if (v === cur) b.setAttribute('aria-current', 'true'); return t !== g ? [el('div', { className: 'vol' }, g = t), b] : [b]; }) : [el('p', { className: 'note' }, '這台裝置沒有提供中文語音給網頁使用。')]));
+  };
+  const inp = el('input', { type: 'range', id: 's-rate', min: .5, max: 2, step: .05, value: S.rate, 'aria-label': '語速', oninput: e => { S.rate = +e.target.value; rate.textContent = S.rate + '×'; $('srate').textContent = S.rate + '×'; }, onchange: () => { keepS(); sample(); } });
+  const nudge = d => () => { S.rate = clamp(+(S.rate + d).toFixed(2), .5, 2); inp.value = S.rate; inp.oninput({ target: inp }); inp.onchange(); };
+  draw(); speechSynthesis.onvoiceschanged = draw; // 有些瀏覽器稍後才給清單
+  sheet('朗讀語音', row('語速', el('div', { className: 'sl' }, el('button', { 'aria-label': '語速減少', onclick: nudge(-.05) }, '−'), inp, el('button', { 'aria-label': '語速增加', onclick: nudge(.05) }, '＋'), rate)), el('p', { className: 'note' }, '點一下就能試聽。能選的聲音由手機系統決定。'), box);
+  $('sheet').classList.add('low');
+  const stop = new MutationObserver(() => { if ($('sheet').hidden) { stop.disconnect(); speechSynthesis.onvoiceschanged = null; if (!V.on || V.paused) speechSynthesis.cancel(); } }); stop.observe($('sheet'), { attributeFilter: ['hidden'] });
+}
+$('svoice').onclick = voiceSheet;
 function speak() {
   if (!V.on) return; const tok = ++V.tok, e = flow.children[V.b];
   flow.querySelector('.on')?.classList.remove('on');
@@ -628,11 +656,11 @@ function speak() {
   e.classList.add('on'); S.mode === 'scroll' ? e.scrollIntoView({ block: 'center' }) : turn(at(V.b, 0), true); mark();
   // 長段落分句念，避免語音中途停掉
   const parts = e.textContent.match(/[^。！？!?；;]+[。！？!?；;」』”]*|[。！？!?；;」』”]+/g) || []; let i = 0;
-  const zh = speechSynthesis.getVoices().filter(v => /^zh/i.test(v.lang)), voice = zh.find(v => /TW|Hant/i.test(v.lang)) || zh[0];
+  const voice = voiceNow();
   const nextPart = () => {
     if (tok !== V.tok) return; if (i >= parts.length) { V.b++; return speak(); }
     const s = parts[i++]; if (!/[\p{L}\p{N}]/u.test(s)) return nextPart();
-    const u = V.u = new SpeechSynthesisUtterance(s); u.rate = S.rate; if (/[\u4e00-\u9fff]/.test(s)) { u.lang = 'zh-TW'; if (voice) u.voice = voice; }
+    const u = V.u = new SpeechSynthesisUtterance(s); u.rate = S.rate; if (/[\u4e00-\u9fff]/.test(s)) { u.lang = voice?.lang || 'zh-TW'; if (voice) u.voice = voice; }
     u.onstart = () => { const o = e.textContent.indexOf(s); if (tok === V.tok && S.mode === 'page' && o >= 0) { const p = at(V.b, o); if (p !== R.page) { turn(p, true); mark(); } } };
     u.onend = nextPart; u.onerror = x => { if (tok !== V.tok) return; hush(); toast('這裡無法使用語音，請改用 Safari 開啟'); }; speechSynthesis.speak(u);
   };

@@ -1,5 +1,5 @@
 // 由 build.py 產生。程式檔整組快取；字型另存，改版時保留。
-const V = 'app-8e30a8ae624a', FONT = 'fonts', SHELL = ["./", "index.html", "parse.js", "app.js", "pdf.min.js", "pdf.worker.min.js", "cmaps.json", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
+const V = 'app-3560c13b2e5f', FONT = 'fonts', SHELL = ["./", "index.html", "parse.js", "app.js", "pdf.min.js", "pdf.worker.min.js", "cmaps.json", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('app-') && k !== V).map(k => caches.delete(k)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {
