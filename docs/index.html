@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-app="home">
+<head>
+<meta charset="utf-8">
+<title>隨身書閣</title>
+<meta name="claude:search" content="iPhone 用的中文小說閱讀器與書架，類似電子書 App。匯入 MD、TXT、PDF 或貼上文字後，可以翻頁或捲動閱讀，調整字級、行距、三種底色與文字顏色，從十種中文字體挑選或加入自己的字型，並有目錄、書籤、全文搜尋、朗讀與閱讀進度。書架以藏青色線裝書封面呈現。A mobile e-book reader for Markdown novels and PDFs.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="隨身書閣"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Serif+TC:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151c);--ink:light-dark(#17202b,#e4e8ed);--dim:light-dark(#5c6875,#98a4b1);--line:light-dark(#dde2e8,#2a323d);--field:light-dark(#1d3a5c,#15293f);--soft:light-dark(#eef2f6,#1c242e);--red:light-dark(#c93a24,#ff7a63);--sheet:light-dark(#fff,#1a212a);
+--serif:"Noto Serif TC","Songti TC",serif;--sans:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;--kai:"LXGW WenKai TC","Kaiti TC","BiauKai",serif;
+--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+
+#tip{margin:0;background:#ffe9b8;color:#3a2a00;font-size:15px;padding-block:calc(var(--t) + 12px) 12px}
+#tip:not([hidden])+.top{padding-top:10px}
+/* 書架 */
+#shelf{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#shelf>*{padding-inline:max(20px,calc((100% - 960px)/2))}
+.top{background:var(--field);color:#fff;padding-top:calc(var(--t) + 10px);padding-bottom:30px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+h1{font:700 22px/1.2 var(--serif);margin:0}
+.bar>div{display:flex;gap:10px;align-items:center}
+.now{display:grid;grid-template-columns:minmax(0,138px) minmax(0,1fr);gap:22px;align-items:end;margin-top:18px;width:100%;text-align:start}
+.now h2{font:700 clamp(25px,7vw,38px)/1.2 var(--serif);margin:0 0 8px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.now p{margin:0;opacity:.85;font-size:15px}
+.meter{height:4px;background:#ffffff38;margin:14px 0 6px;border-radius:2px}.meter i{display:block;height:100%;background:#fff;border-radius:2px}
+.go{display:inline-flex;align-items:center;background:#fff;color:#1d3a5c;font-weight:600;border-radius:22px;padding:0 22px;min-height:44px;margin-top:14px}
+.cover{aspect-ratio:3/4.2;display:block;position:relative;background:var(--c);box-shadow:0 1px 2px #0005,0 10px 20px -8px #0008;border-radius:2px;overflow:hidden;width:100%}
+.cover::before{content:"";position:absolute;inset:0 auto 0 0;width:11%;border-right:1px solid #ffffff8c;background:repeating-linear-gradient(#0000 0 calc(20% - 1px),#ffffff8c calc(20% - 1px) 20%)}
+.cover b{position:absolute;top:7%;right:9%;width:31%;height:72%;background:#fbfaf5;color:#1b1b1b;border:1px solid #1b1b1b;box-shadow:0 0 0 2px #fbfaf5;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 15px/1.15 var(--serif);overflow:hidden;padding:4px 0}
+.cover b.w{writing-mode:vertical-rl}
+.cover small{position:absolute;left:19%;bottom:6%;color:#fff;font-size:13px;opacity:.9}
+.books{padding-top:26px;padding-bottom:12px}
+.books>div{display:flex;justify-content:space-between;align-items:center}
+h3{font:700 19px/1.3 var(--serif);margin:0}
+#list{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:24px 18px;margin-top:12px}
+.bk{display:flex;flex-direction:column}
+.bk .o{text-align:start;display:block;width:100%}
+.bk strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:15px;line-height:1.35;margin-top:10px;overflow-wrap:anywhere}
+.bk .m{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:13px;margin-top:auto}
+.bk .m button{width:44px;margin-right:-10px}
+.foot{color:var(--dim);font-size:14px;padding-top:14px;padding-bottom:calc(var(--b) + 32px)}
+.foot p{margin:0 0 6px}
+#addt{display:flex;align-items:center;gap:6px;background:#fff;color:#1d3a5c;border-radius:22px;padding:0 18px 0 14px;font-weight:600}
+.src{display:block;width:100%;text-align:start;background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:10px}.src strong{display:block;font-size:17px}.src span{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+textarea.f{height:200px;padding:12px 14px;line-height:1.6;resize:none;color:inherit;font-family:inherit}
+#bak{color:var(--red);font-weight:600}
+#addb{color:var(--red);font-weight:600}
+
+/* 閱讀 */
+#read{position:fixed;inset:0;background:var(--pb);color:var(--pi);--pb:#fff;--pi:#1c1c1e;--pd:#6b6b70;--pl:#0000001a;--ps:#fff}
+#read[data-c=paper]{--pb:#f1e7d3;--pi:#33291c;--pd:#756650;--pl:#33291c26;--ps:#f9f2e4;color-scheme:light}
+#read[data-c=black]{--pb:#000;--pi:#b4b4b4;--pd:#858585;--pl:#ffffff2b;--ps:#17181a;color-scheme:dark}
+#read[data-c=white]{color-scheme:light}
+.hd,.ft{position:absolute;left:0;right:0;color:var(--pd);font-size:13px;line-height:20px;display:flex;justify-content:space-between;gap:14px;padding-inline:var(--mx);pointer-events:none}
+.hd{top:calc(var(--t) + 8px)}.ft{bottom:calc(var(--b) + 8px)}
+.hd span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ft span{white-space:nowrap}
+#view{position:absolute;top:calc(var(--t) + 40px);bottom:calc(var(--b) + 38px);left:var(--mx);right:var(--mx);overflow:hidden}
+#read.scr #view{left:0;right:0;padding-inline:var(--mx);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#flow{color:var(--tx);-webkit-text-stroke:var(--wt,0) currentColor;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);text-align:justify;overflow-wrap:anywhere;line-break:strict}
+#read:not(.scr) #view{touch-action:none}
+#read:not(.scr) #flow{height:100%;column-fill:auto;will-change:transform}
+#flow.an{transition:transform .22s ease-out}
+#flow p,#flow blockquote,#flow pre{margin:0 0 var(--pg);text-indent:var(--ti);orphans:1;widows:1}
+#flow blockquote{padding-inline-start:1em;border-inline-start:2px solid var(--pl);text-indent:0;color:color-mix(in srgb,var(--tx) 78%,var(--pb))}
+#flow pre{white-space:pre-wrap;font:.88em/1.6 ui-monospace,Menlo,monospace;text-indent:0;text-align:start}
+#flow p.l{text-indent:0;padding-inline-start:1.2em}
+#flow h2{font-size:1.4em;line-height:1.35;margin:.4em 0 1.1em;text-align:start;break-after:avoid}
+#flow h4{font-size:1.08em;line-height:1.5;margin:1em 0 .6em;text-align:start;break-after:avoid}
+#flow .hr{text-align:center;text-indent:0;letter-spacing:1em;color:var(--pd)}
+#flow .on{background:color-mix(in srgb,#ff9d2e 32%,transparent)}
+.next{display:flex;gap:12px;padding:28px 0 20px}.next button{flex:1;border:1px solid var(--pl);border-radius:10px}
+.chrome{position:absolute;left:0;right:0;background:var(--ps);color:var(--pi);transition:transform .2s,visibility .2s;z-index:3}
+.chrome.a{top:0;padding:var(--t) 8px 0;display:flex;align-items:center;border-bottom:1px solid var(--pl)}
+.chrome.a strong{flex:1;text-align:center;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chrome.a button{min-width:48px;height:48px;padding:0 6px;font-size:15px}
+.chrome.z{bottom:0;padding:8px 16px var(--b);border-top:1px solid var(--pl)}
+.chrome.z>div:last-child{display:flex;justify-content:space-around;max-width:560px;margin:auto}
+.chrome.z button{flex:1;font-size:13px;padding:6px 0}
+.chrome button[aria-pressed=true] svg{fill:#c93a24;stroke:#c93a24}
+.prog{display:flex;align-items:center;gap:10px;max-width:560px;margin:auto}.prog button{flex:none!important;width:56px;font-size:14px!important}
+input[type=range]{flex:1;width:100%;height:44px;accent-color:#c93a24;margin:0}
+.off .chrome{visibility:hidden}.off .chrome.a{transform:translateY(-100%)}.off .chrome.z{transform:translateY(100%)}
+#say{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(var(--b) + 44px);background:var(--ps);border:1px solid var(--pl);border-radius:14px;display:flex;align-items:center;padding:0 6px 0 16px;box-shadow:0 6px 20px #0003;max-width:460px;margin:auto}
+#read:not(.off) #say{bottom:calc(var(--b) + 136px)}
+#say span{flex:1;font-size:15px}#say button{min-width:52px;padding:0 8px}
+#orig{position:absolute;inset:calc(var(--t) + 0px) 0 0;overflow:auto;background:var(--pb);-webkit-overflow-scrolling:touch}
+#orig>div{position:relative;margin:0 auto 8px;background:#fff}
+#orig canvas{display:block;width:100%;height:100%}
+.dk #orig canvas{filter:invert(.9) hue-rotate(180deg)}.dk #orig>div{background:#1a1a1a}
+
+/* 面板 */
+#mask{position:fixed;inset:0;background:#0006;z-index:9}
+#sheet{position:fixed;z-index:10;left:0;right:0;bottom:0;margin:auto;max-width:600px;max-height:min(82%,720px);display:flex;flex-direction:column;background:var(--sheet);color:var(--ink);border-radius:16px 16px 0 0;padding:6px 20px calc(var(--b) + 16px)}
+#sheet header{display:flex;align-items:center;justify-content:space-between;flex:none}
+#sheet header button{width:44px;margin-right:-10px}
+#body{padding:4px 5px;margin:0 -5px;overflow-y:auto;overscroll-behavior:contain}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0}
+.row>span:first-child{flex:none;width:3.2em;font-size:15px;color:var(--dim)}
+.seg{display:flex;flex:1;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{flex:1;border-radius:8px;min-height:44px;font-size:15px}.seg [aria-pressed=true]{background:var(--sheet);box-shadow:0 1px 3px #0003;font-weight:600}
+.pickf{flex:1;display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:0 14px;min-height:50px;font-size:18px}.pickf span:last-child{font-size:15px;color:var(--red)}
+.ft1>span{display:block;font-size:20px;line-height:1.5}.ft1[aria-pressed=true]>span{color:var(--red)}.own{display:flex;align-items:center;gap:10px}.own .li{flex:1}.own>button:last-child{flex:none;width:48px;color:var(--dim);font-size:14px}
+#sheet.low{max-height:58%}
+.sl{flex:1;display:flex;align-items:center;gap:4px}.sl button{flex:none;width:44px;border-radius:10px;background:var(--soft);font-size:18px}.sl output{flex:none;width:2.2em;text-align:end;font-variant-numeric:tabular-nums}
+.bgs{flex:1;display:flex;gap:10px}.bgs button{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--line);font-size:17px}.bgs [aria-pressed=true],.sw label.on{outline:3px solid var(--red);outline-offset:2px}
+.sw label{position:relative;width:52px;height:46px;border-radius:23px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px}.sw label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sw{display:flex;flex:1;justify-content:space-between}.sw button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);font-size:18px}.sw [aria-pressed=true]{outline:3px solid var(--red);outline-offset:2px}
+.li{display:block;width:100%;text-align:start;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.li[aria-current]{color:var(--red);font-weight:600}.li small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+.li mark{background:none;color:var(--red);font-weight:600}
+.vol{font:700 15px var(--serif);color:var(--dim);padding:18px 0 4px}
+.act{width:100%;background:var(--field);color:#fff;border-radius:12px;font-weight:600;min-height:48px;margin-top:12px}.act.p{background:var(--soft);color:var(--ink)}.act.d{background:none;color:var(--red)}
+.f{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;font-size:16px;margin-top:6px}
+.note{color:var(--dim);font-size:14px;margin:10px 0}
+#toast{position:fixed;z-index:20;left:16px;right:16px;top:calc(var(--t) + 60px);pointer-events:none;margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));background:#17202b;color:#fff;border-radius:12px;padding:12px 18px;font-size:15px;box-shadow:0 6px 24px #0005}
+@media(min-width:700px){.now{grid-template-columns:190px minmax(0,1fr)}.now .cover b{font-size:21px}#list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="shelf">
+  <p id="tip" hidden>先點 Safari 的分享按鈕，選「加入主畫面」，再從主畫面的圖示打開並匯入書。這個分頁和主畫面 App 的書是分開存的。</p>
+  <section class="top">
+    <div class="bar"><h1>隨身書閣</h1><div><button id="addt"><svg class="i"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>匯入</button></div></div>
+    <div id="now"></div>
+  </section>
+  <section class="books"><div><h3>書架</h3><button id="addb">＋ 匯入</button></div><div id="list"></div></section>
+  <footer class="foot"><p>支援 MD、TXT 與 PDF。一次選取多個 MD 檔，可以合併成一本。</p><p id="sync"></p><button id="bak">備份書架</button></footer>
+</main>
+<input type="file" id="file" multiple hidden aria-label="選擇檔案">
+
+<div id="read" class="off" hidden>
+  <div class="hd"><span id="hc"></span></div>
+  <div id="view"><article id="flow" lang="zh-Hant"></article></div>
+  <div class="ft"><span id="fp"></span><span id="fr"></span></div>
+  <div id="orig" hidden></div>
+  <div class="chrome a"><button id="back" aria-label="回書架"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><strong id="ttl"></strong><button id="zoom" hidden>100%</button><button id="swap" hidden></button><button id="mark" aria-label="加入書籤" aria-pressed="false"><svg class="i"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button></div>
+  <div class="chrome z">
+    <div class="prog"><button id="pv">上一章</button><input type="range" id="sl" min="0" max="1000" aria-label="全書進度"><button id="nx">下一章</button></div>
+    <div><button id="btoc"><svg class="i"><path d="M4 6h16M4 12h16M4 18h10"/></svg>目錄</button><button id="bfind"><svg class="i"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>搜尋</button><button id="bsay"><svg class="i"><path d="M4 10v4h4l5 4V6L8 10zM17 9q2 3 0 6"/></svg>朗讀</button><button id="bset"><svg class="i"><path d="M3 18L8 6l5 12M5 14h6M15 18l3-7 3 7M16 16h4"/></svg>版面</button></div>
+  </div>
+  <div id="say" hidden><span>朗讀中</span><button id="srate">1×</button><button id="spause">暫停</button><button id="sstop">結束</button></div>
+</div>
+
+<div id="mask" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><header><h3 id="sh"></h3><button id="sx" aria-label="關閉"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="body"></div></section>
+<div id="toast" role="status" hidden></div>
+
+<script type="text/markdown" id="sample">
+# 古文小集
+
+## 桃花源記
+
+陶淵明
+
+晉太元中，武陵人，捕魚為業，緣溪行，忘路之遠近；忽逢桃花林，夾岸數百步，中無雜樹，芳草鮮美，落英繽紛；漁人甚異之。復前行，欲窮其林。林盡水源，便得一山。山有小口，彷彿若有光，便舍船，從口入。
+
+初極狹，纔通人；復行數十步，豁然開朗。土地平曠，屋舍儼然。有良田、美池、桑、竹之屬，阡陌交通，雞犬相聞。其中往來種作，男女衣著，悉如外人；黃髮、垂髫，並怡然自樂。
+
+見漁人，乃大驚，問所從來，具答之。便要還家，設酒、殺雞、作食。村中聞有此人，咸來問訊。自云：「先世避秦時亂，率妻子邑人來此絕境，不復出焉；遂與外人間隔。」問「今是何世？」乃不知有漢，無論魏、晉。此人一一為具言所聞，皆歎惋。餘人各復延至其家，皆出酒食。停數日，辭去。此中人語云：「不足為外人道也。」
+
+既出，得其船，便扶向路，處處誌之。及郡下，詣太守，說如此。太守即遣人隨其往，尋向所誌，遂迷不復得路。
+
+南陽劉子驥，高尚士也；聞之，欣然規往，未果，尋病終。後遂無問津者。
+
+## 岳陽樓記
+
+范仲淹
+
+慶曆四年春，滕子京謫守巴陵郡。越明年，政通人和，百廢具興。乃重修岳陽樓，增其舊制，刻唐賢、今人詩賦於其上。屬予作文以記之。
+
+予觀夫巴陵勝狀，在洞庭一湖。銜遠山，吞長江，浩浩湯湯，橫無際涯；朝暉夕陰，氣象萬千。此則岳陽樓之大觀也，前人之述備矣。然則北通巫峽，南極瀟湘，遷客騷人，多會於此，覽物之情，得無異乎？
+
+若夫霪雨霏霏，連月不開；陰風怒號，濁浪排空；日星隱耀，山岳潛形；商旅不行，檣傾楫摧；薄暮冥冥，虎嘯猿啼。登斯樓也，則有去國懷鄉，憂讒畏譏，滿目蕭然，感極而悲者矣。
+
+至若春和景明，波瀾不驚，上下天光，一碧萬頃；沙鷗翔集，錦鱗游泳；岸芷汀蘭，郁郁青青。而或長煙一空，皓月千里，浮光躍金，靜影沉璧，漁歌互答，此樂何極！登斯樓也，則有心曠神怡，寵辱偕忘，把酒臨風，其喜洋洋者矣。
+
+嗟夫！予嘗求古仁人之心，或異二者之為，何哉？不以物喜，不以己悲；居廟堂之高，則憂其民；處江湖之遠，則憂其君。是進亦憂，退亦憂。然則何時而樂耶？其必曰「先天下之憂而憂，後天下之樂而樂」乎！噫！微斯人，吾誰與歸！
+
+時六年九月十五日。
+
+## 赤壁賦
+
+蘇軾
+
+壬戌之秋，七月既望，蘇子與客泛舟遊於赤壁之下。清風徐來，水波不興。舉酒屬客，誦明月之詩，歌窈窕之章。少焉，月出於東山之上，徘徊於斗牛之間。白露橫江，水光接天。縱一葦之所如，凌萬頃之茫然。浩浩乎如馮虛御風，而不知其所止；飄飄乎如遺世獨立，羽化而登仙。
+
+於是飲酒樂甚，扣舷而歌之。歌曰：「桂棹兮蘭槳，擊空明兮泝流光。渺渺兮予懷，望美人兮天一方。」客有吹洞簫者，倚歌而和之。其聲嗚嗚然，如怨如慕，如泣如訴；餘音嫋嫋，不絕如縷。舞幽壑之潛蛟，泣孤舟之嫠婦。
+
+蘇子愀然，正襟危坐，而問客曰：「何為其然也？」
+
+客曰：「『月明星稀，烏鵲南飛。』此非曹孟德之詩乎？西望夏口，東望武昌，山川相繆，鬱乎蒼蒼，此非孟德之困於周郎者乎？方其破荊州，下江陵，順流而東也，舳艫千里，旌旗蔽空，釃酒臨江，橫槊賦詩，固一世之雄也，而今安在哉？況吾與子漁樵於江渚之上，侶魚蝦而友麋鹿；駕一葉之扁舟，舉匏樽以相屬。寄蜉蝣於天地，渺滄海之一粟。哀吾生之須臾，羨長江之無窮。挾飛仙以遨遊，抱明月而長終。知不可乎驟得，託遺響於悲風。」
+
+蘇子曰：「客亦知夫水與月乎？逝者如斯，而未嘗往也；盈虛者如彼，而卒莫消長也。蓋將自其變者而觀之，則天地曾不能以一瞬；自其不變者而觀之，則物與我皆無盡也，而又何羨乎？且夫天地之間，物各有主，苟非吾之所有，雖一毫而莫取。惟江上之清風，與山間之明月，耳得之而為聲，目遇之而成色，取之無禁，用之不竭。是造物者之無盡藏也，而吾與子之所共適。」
+
+客喜而笑，洗盞更酌。肴核既盡，杯盤狼籍。相與枕藉乎舟中，不知東方之既白。
+</script>
+<script src="parse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
